@@ -1,7 +1,13 @@
+<p align="center">
+  <img src="static/img/logo.svg" alt="MediBrain logo" width="96">
+</p>
 
-# Medical Chatbot – Intelligent Healthcare Assistant
+<h1 align="center">MediBrain</h1>
+<p align="center"><b>One question · two models · one verdict</b><br>An intelligent healthcare assistant that compares two LLMs on the same medical question.</p>
 
-A Retrieval-Augmented Generation (RAG) based Medical Chatbot that allows users to ask health-related questions and receive accurate, context-aware responses by combining Large Language Models (LLMs) with a vector database.
+![MediBrain: Groq and Gemini answer the same medical question side by side, with a verdict and scorecard](static/img/og-image.png)
+
+MediBrain is a Retrieval-Augmented Generation (RAG) medical assistant that lets users ask health-related questions and receive accurate, context-aware responses by combining Large Language Models (LLMs) with a vector database built from The Gale Encyclopedia of Medicine.
 
 Ask one question and two LLMs (Groq and Gemini) answer it side by side from the same medical-book context, followed by a **comparative analysis**: response time, length, grounding in the source text, and a blind scorecard from a third, neutral model. Each model can also be used on its own. Deployed on AWS with automated CI/CD using Docker and GitHub Actions.
 
@@ -12,6 +18,16 @@ Ask one question and two LLMs (Groq and Gemini) answer it side by side from the 
 | `/` | **Compare** – one question, both answers, verdict and scorecard |
 | `/groq` | Chat with Groq on its own |
 | `/gemini` | Chat with Gemini on its own |
+
+> MediBrain is for information and learning only and is not a substitute for advice from a qualified health professional.
+
+## Screenshots
+
+| Compare – home | Compare – verdict & analysis |
+|---|---|
+| ![MediBrain home page with question box and how-it-works steps](docs/screenshots/01-compare-home.png) | ![Comparison result with verdict, both answers and metrics](docs/screenshots/02-compare-result.png) |
+| **Groq chat** (`/groq`) | **Gemini chat** (`/gemini`) |
+| ![Groq chat page](docs/screenshots/03-groq-chat.png) | ![Gemini chat page](docs/screenshots/04-gemini-chat.png) |
 
 ## Key Features
 

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="MediBrain">
+  <title>MediBrain</title>
+  <rect width="64" height="64" rx="15" fill="#111110"/>
+  <!-- left hemisphere (Groq blue) -->
+  <path d="M30 11.5c-3.6-2.2-8.6-1.4-11 2-4.4-.4-7.9 3.2-7.6 7.4-3.6 2.2-4.6 7.2-2.2 10.6-2.4 3.4-1.4 8.4 2.2 10.6-.3 4.2 3.2 7.8 7.6 7.4 2.4 3.4 7.4 4.2 11 2z" fill="#2a78d6"/>
+  <!-- right hemisphere (Gemini orange) -->
+  <path d="M34 11.5c3.6-2.2 8.6-1.4 11 2 4.4-.4 7.9 3.2 7.6 7.4 3.6 2.2 4.6 7.2 2.2 10.6 2.4 3.4 1.4 8.4-2.2 10.6.3 4.2-3.2 7.8-7.6 7.4-2.4 3.4-7.4 4.2-11 2z" fill="#eb6834"/>
+  <!-- folds -->
+  <g fill="none" stroke="#111110" stroke-width="2.2" stroke-linecap="round" opacity=".55">
+    <path d="M16 20.5c2 1.8 5 2.2 8 1"/><path d="M13.5 30.5c2.5-1.2 4.5-.6 6 1.2s3.6 2.2 5.5 1"/><path d="M17.5 43.5c1.2-2.6 3.8-3.6 7-3"/>
+    <path d="M48 20.5c-2 1.8-5 2.2-8 1"/><path d="M50.5 30.5c-2.5-1.2-4.5-.6-6 1.2s-3.6 2.2-5.5 1"/><path d="M46.5 43.5c-1.2-2.6-3.8-3.6-7-3"/>
+  </g>
+  <!-- medical cross joining both halves -->
+  <path d="M28.5 22h7v6.5H42v7h-6.5V42h-7v-6.5H22v-7h6.5z" fill="#fcfcfb" stroke="#111110" stroke-width="2.4" stroke-linejoin="round"/>
+</svg>

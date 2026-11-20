@@ -1,7 +1,12 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Medical Chatbot - {{ model_name }}</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% set page_title = "MediBrain · " ~ model_name %}
+    {% set page_description = "Chat with " ~ model_name ~ " on MediBrain, a RAG medical assistant that answers from a medical encyclopedia." %}
+    <title>{{ page_title }}</title>
+    {% include "_meta.html" %}
 
     <link href="//maxcdn.bootstrapcdn.com/bootstrap/4.1.1/css/bootstrap.min.css" rel="stylesheet">
     <!-- Font Awesome: provides the send-button arrow icon (fa-location-arrow) -->
@@ -23,12 +28,12 @@
                         style="background-color: {% if 'Gemini' in model_name %}#DB4437{% else %}#2c3e50{% endif %};">
                         <div class="d-flex bd-highlight">
                             <div class="img_cont">
-                                <img src="https://i.ibb.co/fSNP7Rz/icons8-chatgpt-512.png" class="rounded-circle user_img">
+                                <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="MediBrain" class="rounded-circle user_img">
                                 <span class="online_icon"></span>
                             </div>
                             <div class="user_info">
                                 <span>{{ model_name }}</span>
-                                <p>Ask me anything! · <a href="/" style="color: inherit; text-decoration: underline;">Compare both models</a></p>
+                                <p>MediBrain · Ask me anything! · <a href="/" style="color: inherit; text-decoration: underline;">Compare both models</a></p>
                             </div>
                         </div>
                     </div>
@@ -55,6 +60,12 @@
 <script>
 $(document).ready(function() {
 
+    // Keep the newest message in view
+    function scrollToBottom() {
+        var box = $("#messageFormeight");
+        box.scrollTop(box[0].scrollHeight);
+    }
+
     // Each model has its own endpoint: /groq/ask or /gemini/ask
     var endpoint_url = "{{ endpoint }}";
 
@@ -74,6 +85,7 @@ $(document).ready(function() {
         
         $("#text").val("");
         $("#messageFormeight").append(userHtml);
+        scrollToBottom();
 
         // Typing indicator
         var loadingHtml = `
@@ -82,6 +94,7 @@ $(document).ready(function() {
         </div>`;
 
         $("#messageFormeight").append(loadingHtml);
+        scrollToBottom();
 
         $.ajax({
             data: { msg: rawText },
@@ -98,6 +111,7 @@ $(document).ready(function() {
             </div>`;
             
             $("#messageFormeight").append(botHtml);
+            scrollToBottom();
         });
     });
 });

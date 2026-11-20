@@ -1,0 +1,13 @@
+{
+  "name": "MediBrain",
+  "short_name": "MediBrain",
+  "description": "One question, two models, one verdict: a RAG medical assistant comparing Groq and Gemini.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111110",
+  "theme_color": "#111110",
+  "icons": [
+    { "src": "/static/img/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/static/img/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -127,6 +127,12 @@ def index():
     return render_template("compare.html", judge_model=JUDGE_MODEL)
 
 
+@app.route("/favicon.ico")
+def favicon():
+    # Browsers request /favicon.ico directly, regardless of <link> tags.
+    return app.send_static_file("img/favicon.ico")
+
+
 @app.route("/api/compare", methods=["POST"])
 def api_compare():
     data = request.get_json(silent=True) or {}

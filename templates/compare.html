@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MediBrain Compare</title>
+{% set page_title = "MediBrain · Compare Groq vs Gemini on medical questions" %}
+{% set page_description = "One question, two models, one verdict. MediBrain answers medical questions from a medical encyclopedia with Groq and Gemini side by side, then scores both with a blind AI judge." %}
+<title>{{ page_title }}</title>
+{% include "_meta.html" %}
 <style>
   :root {
     color-scheme: light;
@@ -63,7 +66,9 @@
 
   /* Header */
   header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand .logo { width: 32px; height: 32px; flex: none; }
+  .brand span { align-self: flex-end; padding-bottom: 3px; }
   .brand h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
   .brand span { color: var(--text-muted); font-size: 14px; }
   .status { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -95,6 +100,19 @@
     border: 1px dashed var(--border); border-radius: 999px; padding: 4px 10px; cursor: pointer;
   }
   .examples button:hover { color: var(--text-primary); border-style: solid; }
+
+  .disclaimer { margin: 10px 4px 0; font-size: 12.5px; color: var(--text-muted); }
+
+  /* How it works (shown until the first question) */
+  .intro { margin-top: 32px; }
+  .intro h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); margin: 0 0 12px; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .step { padding: 20px; }
+  .step .n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 700; background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 12px; }
+  .step h3 { margin: 0 0 6px; font-size: 16px; }
+  .step p { margin: 0; color: var(--text-secondary); font-size: 14.5px; }
+  .step .swatch { vertical-align: 0; }
+  @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } }
 
   /* Result */
   .result { margin-top: 24px; }
@@ -200,7 +218,7 @@
 <div class="wrap">
   <header>
     <div class="brand">
-      <h1>MediBrain</h1><span>One question · two models · one verdict</span>
+      <img class="logo" src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="32" height="32"><h1>MediBrain</h1><span>One question · two models · one verdict</span>
     </div>
     <div class="status">
       <a class="chip link" href="/groq" title="Chat with Groq on its own"><span class="swatch sw-groq"></span>Groq chat ↗</a>
@@ -215,6 +233,16 @@
       <button id="go" type="submit">Compare</button>
     </form>
     <div class="examples" id="examples"></div>
+  </section>
+  <p class="disclaimer">For information and learning only. MediBrain is not a substitute for advice from a doctor or other qualified health professional.</p>
+
+  <section id="intro" class="intro">
+    <h2>How it works</h2>
+    <div class="steps">
+      <div class="card step"><div class="n">1</div><h3>Ask once</h3><p>Type a medical question. MediBrain finds the most relevant passages in a medical encyclopedia using semantic search.</p></div>
+      <div class="card step"><div class="n">2</div><h3>Two models answer</h3><p><span class="swatch sw-groq"></span> Groq and <span class="swatch sw-gemini"></span> Gemini answer in parallel, from exactly the same passages, so the comparison is fair.</p></div>
+      <div class="card step"><div class="n">3</div><h3>A neutral judge decides</h3><p>A third model scores both answers blind on accuracy, grounding, completeness, clarity and safety, and picks a winner.</p></div>
+    </div>
   </section>
 
   <div id="results"></div>
@@ -364,6 +392,7 @@ $("#ask").addEventListener("submit", async e => {
   e.preventDefault();
   const q = $("#q").value.trim(); if (!q) return;
   const btn = $("#go"); btn.disabled = true;
+  const intro = $("#intro"); if (intro) intro.remove();
 
   const block = document.createElement("div");
   block.className = "result";

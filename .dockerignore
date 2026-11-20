@@ -5,6 +5,7 @@
 # Not needed to run the app (store_index.py / research only)
 data/
 research/
+docs/
 *.ipynb
 
 # Build / VCS / local clutter
