@@ -1,16 +1,27 @@
 
-# Medical Chatbot – Intelligent Healthcare Assistant 
+# Medical Chatbot – Intelligent Healthcare Assistant
 
 A Retrieval-Augmented Generation (RAG) based Medical Chatbot that allows users to ask health-related questions and receive accurate, context-aware responses by combining Large Language Models (LLMs) with a vector database.
-The system supports multiple LLM providers (GROQ & Gemini), scalable cloud deployment, and automated CI/CD using Docker and AWS.
+
+Ask one question and two LLMs (Groq and Gemini) answer it side by side from the same medical-book context, followed by a **comparative analysis**: response time, length, grounding in the source text, and a blind scorecard from a third, neutral model. Each model can also be used on its own. Deployed on AWS with automated CI/CD using Docker and GitHub Actions.
+
+**Live demo:** http://13.237.68.61
+
+| Page | What it does |
+|---|---|
+| `/` | **Compare** – one question, both answers, verdict and scorecard |
+| `/groq` | Chat with Groq on its own |
+| `/gemini` | Chat with Gemini on its own |
 
 ## Key Features
 
 * Retrieval-Augmented Generation (RAG) for factual accuracy.
 
 * Dual LLM Support
-  * Groq – Llama-3.1-8B (Ultra-fast responses)
-  * Gemini 2.5 Flash (Deeper clinical reasoning)
+  * Groq – GPT-OSS 20B (ultra-fast responses)
+  * Gemini 2.5 Flash (deeper clinical reasoning)
+
+* Side-by-side model comparison with a comparative analysis.
 
 * Vector Database with Pinecone.
 
@@ -20,9 +31,9 @@ The system supports multiple LLM providers (GROQ & Gemini), scalable cloud deplo
 
 * Dockerized Deployment.
 
-* AWS EC2 + ECR Hosting.
+* AWS EC2 + ECR Hosting with GitHub Actions CI/CD.
 
-* Secure API key management via environment variables.
+* Secure API key management via environment variables and GitHub secrets.
 
 
 ## System Architecture
@@ -37,47 +48,58 @@ The system supports multiple LLM providers (GROQ & Gemini), scalable cloud deplo
 **Query Execution Flow (RAG)**
 
 * User submits a query.
-* Relevant chunks retrieved from Pinecone.
-* Retrieved context passed to LLM.
-* Grounded response generated and returned.
+* Relevant chunks retrieved from Pinecone (once, shared by both models).
+* Retrieved context passed to Groq and Gemini in parallel.
+* Grounded responses generated and compared.
 
 ## Dual LLM Strategy
 
-**Groq(Llama-3.1)**
+**Groq (GPT-OSS 20B)**
 
-* Ultra-low latency (<1s).
+* Ultra-low latency (often under 1s).
 * Real-time triage, fast Q&A.
 
 **Gemini 2.5 Flash**
 
-* Deep reasoning & Structure.
-* Clinical explainations.
+* Deep reasoning & structure.
+* Clinical explanations.
 
 **But both models:**
 
 * **Retrieve the same verified context.**
-* **Produce 100% grounded responses.**
+* **Are instructed to answer only from that context.**
 
+## Comparative Analysis
+
+For every question on the compare page:
+
+| Measure | How it's computed |
+|---|---|
+| **Response time** | Time each model takes to generate its answer |
+| **Words** | Length of each answer |
+| **Context overlap** | % of the answer's key terms that also appear in the retrieved medical-book passages (a rough grounding check) |
+| **Agreement** | % of key terms the two answers share |
+| **Judge scorecard** | A third model (`qwen/qwen3.8-27b` on Groq) scores both answers 1–10 on accuracy, grounding, completeness, clarity and safety, and picks a winner with a one-line verdict, key differences, strengths and weaknesses |
+
+The judge is from a different model family than both contestants and sees the answers **anonymously, in random order**, to avoid self-preference and position bias. It can be changed with the `JUDGE_MODEL` environment variable.
 
 ## Tech Stack
 
 **Language :** Python.
 
-**LLMs :** Groq (Llama-3.1-8B), Google Gemini 2.5 Flash.
+**LLMs :** Groq (GPT-OSS 20B), Google Gemini 2.5 Flash; judge: Qwen 3.8 27B (via Groq).
 
 **RAG Framework :** LangChain.
 
 **Vector DB :** Pinecone.
 
-**Embeddings :** HuggingFace(Sentence-Transformers/all-MiniLM-L6-v2).
+**Embeddings :** HuggingFace (sentence-transformers/all-MiniLM-L6-v2).
 
 **Frontend :** HTML, CSS, JavaScript.
 
 **Backend :** Flask.
 
-**Devops & Cloud :**
-
-
+**DevOps & Cloud :** Docker, GitHub Actions, AWS ECR, AWS EC2 (self-hosted runner), AWS IAM.
 
 
 ## Setup Instructions
@@ -85,7 +107,7 @@ The system supports multiple LLM providers (GROQ & Gemini), scalable cloud deplo
 
 Clone the repository
 ```
-git clonehttps://github.com/ritheshvreddy/Medical-Chatbot-with-LLMs-LangChain-Pinecone-Flask-AWS-
+git clone https://github.com/ritheshvreddy/Medical-Chatbot
 ```
 ### Local setup
 
@@ -101,7 +123,7 @@ venv\Scripts\activate      # Windows
 Install the requirements
 
 ```
-pip install -r requirements.txt
+pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
 ```
 **Step 3 :**
 Create a .env file in the root directory and add your Pinecone, Groq, Gemini credentials as follows:
@@ -110,133 +132,74 @@ Create a .env file in the root directory and add your Pinecone, Groq, Gemini cre
 PINECONE_API_KEY="***************"
 PINECONE_ENVIRONMENT="***************"
 GROQ_API_KEY="***************"
-GEMINI_API_KEY="***************" 
+GEMINI_API_KEY="***************"
 ```
 **Step 4 :**
-Run the following command to store embeddings to pinecon
+Run the following command to store embeddings to Pinecone (only needed once)
 
 ```
 python store_index.py
 ```
-**Step 5 :** 
-Run Locally 
+**Step 5 :**
+Run Locally
 
-**Groq – Llama 3.1**
 ```
 python app.py
 ```
-Access : http://localhost:5000
+Open http://localhost:5000 for the comparison page, `/groq` or `/gemini` for the individual chats. Both models load in the same app, so one command runs everything.
 
-**Gemini 2.5 Flash :**
+### AWS Cloud Deployment (EC2 + ECR + IAM + GitHub Actions)
 
-Change port to 5001 
-```env
-PORT=5001
-```
-Then run:
-```
-python app.py
-```
-Access : http://localhost:5001
+Every push to `main` triggers `.github/workflows/cicd.yaml`:
 
-### AWS Cloud Deployment (EC2 + ECR + IAM)
+1. **Continuous Integration** (GitHub-hosted runner): builds the Docker image and pushes it to Amazon ECR.
+2. **Continuous Deployment** (self-hosted runner on EC2): pulls the new image, replaces the running container, and removes old images. The app is served on port 80.
 
-**Step 1 :** Login to AWS console.
+API keys are never baked into the image (`.dockerignore` excludes `.env`); they are passed to the container at runtime from GitHub secrets.
 
-**Step 2 :** Create IAM user for Deployment
-* Go to AWS IAM.
-* Create a new user.
-* Attach policies:
-   * AmazonEC2FullAccess
-   * AmazonEC2ContainerRegistryFullAccess
-* Generate Access Key & Secret Key
+**One-time setup**
 
-**Step 2 :** Create Amazon ECR Repository
-* Go to AWS ECR (e.g.,medicalchatbot)
-* Create repository
-* region : us-east-1
-* save the URI : <account-id>.dkr.ecr.us-east-1.amazonaws.com/medicalchatbot
+**Step 1 :** Create an Amazon ECR repository (e.g. `medical-chatbot`) in your account's region.
 
-**Step 3 :** Launch EC2 Instance
+**Step 2 :** Create an IAM user for GitHub Actions with permission to push and pull that one repository only (`ecr:GetAuthorizationToken`, plus layer upload/download and `ecr:PutImage` on the repository), and generate an access key.
+
+**Step 3 :** Launch an EC2 instance
 * Ubuntu 24.04
-* Instance type : t3.small recommended
-* Open ports:
-  * 5000 (GROQ)
-  * 5001 (Gemini)
-  * 22 (SSH)
+* Instance type: t3.small (2 GB RAM; free-tier eligible on new accounts)
+* 20 GB gp3 disk
+* Security group: inbound HTTP (80) only
+* Optional: an instance role with `AmazonSSMManagedInstanceCore` to manage the server through AWS Systems Manager instead of SSH
+* Optional: an Elastic IP so the address doesn't change on restart
 
-**Step 4 :** Install Docker on EC2
+**Step 4 :** On the instance, install Docker and add 2 GB of swap
 ```
-sudo apt update
-sudo apt install -y docker.io
+sudo apt update && sudo apt install -y docker.io
 sudo usermod -aG docker ubuntu
-newgrp docker
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
 ```
-**Step 5 :** Configure EC2 as self-hosted runner
+
+**Step 5 :** Register the instance as a self-hosted runner
 ```
-settings>actions>runner>new self hosted runner> choose os (Linux)> then run command one by one|
+GitHub repo > Settings > Actions > Runners > New self-hosted runner > Linux, then run the commands shown (install it as a service with ./svc.sh install)
 ```
-**Step 6 :** Setup github secrets
+
+**Step 6 :** Set up GitHub secrets (Settings > Secrets and variables > Actions)
 * AWS_ACCESS_KEY_ID
-* AWS_DEFUALT_REGION
 * AWS_SECRET_ACCESS_KEY
-* ECR_REPO
+* AWS_DEFAULT_REGION (e.g. `ap-southeast-2`)
+* ECR_REPO (e.g. `medical-chatbot`)
 * PINECONE_API_KEY
 * GROQ_API_KEY
 * GEMINI_API_KEY
 
-**Step 7 :** Login to ECR(EC2)
-```
-aws ecr get-login-password --region us-east-1 \
-| docker login --username AWS --password-stdin <account-id>.dkr.ecr.us-east-1.amazonaws.com
-```
-**Step 5 :** Build & Push Docker Images to AWS ECR
-* GROQ Image
-```
-docker build -t medical-chatbot-groq .
-docker tag medicalchatbot-groq \
-<aws_account_id>.dkr.ecr.us-east-1.amazonaws.com/medicalchatbot-groq:latest
-docker push <aws_account_id>.dkr.ecr.us-east-1.amazonaws.com/medicalchatbot-groq:latest
-```
-* Gemini Image
-```
-docker build -t medical-chatbot-gemini .
-docker tag medicalchatbot-gemini \
-<aws_account_id>.dkr.ecr.us-east-1.amazonaws.com/medicalchatbot-gemini:latest
-docker push <aws_account_id>.dkr.ecr.us-east-1.amazonaws.com/medicalchatbot-gemini:latest
-```
-**Step 8 :** Run Containers on EC2
-* GROQ (LLaMA-3.1) Container
-```
-docker run -d \
-  --name medical-chatbot-groq \
-  -p 5000:5000 \
-  -e PINECONE_API_KEY=xxx \
-  -e GROQ_API_KEY=xxx \
-  -e GEMINI_API_KEY=xxx \
-  <aws_account_id>.dkr.ecr.us-east-1.amazonaws.com/medicalchatbot-groq:latest
-```
-* GEMINI 2.5 FLASH Container
-```
-docker run -d \
-  --name medical-chatbot-gemini \
-  -p 5001:5001 \
-  -e PORT=5001 \
-  -e PINECONE_API_KEY=xxx \
-  -e GROQ_API_KEY=xxx \
-  -e GEMINI_API_KEY=xxx \
-  <aws_account_id>.dkr.ecr.us-east-1.amazonaws.com/medicalchatbot-gemini:latest
-```
-**Public Endpoints**
+Enter secret values **without quotes**.
 
-GROQ (LLaMA-3.1) : http://<EC2_PUBLIC_IP>:5000
-
-Gemini 2.5 Flash : http://<EC2_PUBLIC_IP>:5001  
+**Step 7 :** Push to `main`. The workflow builds, pushes and deploys automatically; the site is then available at `http://<EC2_PUBLIC_IP>/`.
 
 Notes :
-* Each LLM runs in a separate Docker container
-* Containers remain active as long as the EC2 instance is running
-* Stopping or terminating the EC2 instance will stop the application
+* Both LLMs and the comparison run in a single Docker container.
+* The container restarts automatically if the server reboots.
+* Stopping or terminating the EC2 instance will stop the application.
 
 ## Future Enhancements
 1.	Multi-Modal Support: Allow users to upload images of skin conditions or lab reports for analysis.
@@ -244,3 +207,4 @@ Notes :
 3.	Chat History: Implement session memory so the bot remembers previous context in the conversation.
 4.  Replace Flask dev server with Gunicorn
 5.  Authentication & user sessions
+6.  HTTPS with a custom domain

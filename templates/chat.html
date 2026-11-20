@@ -4,6 +4,8 @@
     <title>Medical Chatbot - {{ model_name }}</title>
 
     <link href="//maxcdn.bootstrapcdn.com/bootstrap/4.1.1/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome: provides the send-button arrow icon (fa-location-arrow) -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <script src="//maxcdn.bootstrapcdn.com/bootstrap/4.1.1/js/bootstrap.min.js"></script>
     <script src="//cdnjs.cloudflare.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
 
@@ -26,7 +28,7 @@
                             </div>
                             <div class="user_info">
                                 <span>{{ model_name }}</span>
-                                <p>Ask me anything!</p>
+                                <p>Ask me anything! · <a href="/" style="color: inherit; text-decoration: underline;">Compare both models</a></p>
                             </div>
                         </div>
                     </div>
@@ -53,8 +55,8 @@
 <script>
 $(document).ready(function() {
 
-    // 🔥 ALWAYS POST TO /ask
-    var endpoint_url = "/ask";
+    // Each model has its own endpoint: /groq/ask or /gemini/ask
+    var endpoint_url = "{{ endpoint }}";
 
     $("#messageArea").on("submit", function(event) {
         event.preventDefault();

@@ -63,14 +63,19 @@ jobs:
         run: |
           docker pull ${{ steps.login-ecr.outputs.registry }}/${{ secrets.ECR_REPO }}:${{ env.IMAGE_TAG }}
 
+      # Host port 80 -> container port 5000, so the site opens at http://<server-ip>/ with no port.
       - name: Run Docker container
         run: |
           docker run -d \
             --name medical-chatbot \
             --restart unless-stopped \
-            -p 5000:5000 \
+            -p 80:5000 \
             -e PORT=5000 \
             -e PINECONE_API_KEY="${{ secrets.PINECONE_API_KEY }}" \
             -e GROQ_API_KEY="${{ secrets.GROQ_API_KEY }}" \
             -e GEMINI_API_KEY="${{ secrets.GEMINI_API_KEY }}" \
             ${{ steps.login-ecr.outputs.registry }}/${{ secrets.ECR_REPO }}:${{ env.IMAGE_TAG }}
+      # Old images are ~2-3 GB each (PyTorch); remove them so the server's disk doesn't fill up.
+      - name: Remove old Docker images
+        run: |
+          docker image prune -af

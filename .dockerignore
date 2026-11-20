@@ -1,0 +1,19 @@
+# Secrets: API keys are passed in at runtime by the deploy workflow, never baked into the image
+.env
+.env.*
+
+# Not needed to run the app (store_index.py / research only)
+data/
+research/
+*.ipynb
+
+# Build / VCS / local clutter
+.git/
+.github/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.vscode/
+.idea/
+Dockerfile
+.dockerignore

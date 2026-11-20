@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MediBrain Compare</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f4f1;
+    --surface-1: #fcfcfb;
+    --surface-2: #f0efeb;
+    --border: #e2e1dc;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #7a7974;
+    --accent: #0b0b0b;
+    --accent-ink: #fcfcfb;
+    --track: #ecebe6;
+    --series-groq: #2a78d6;   /* categorical slot 1 */
+    --series-gemini: #eb6834; /* categorical slot 2 */
+    --good: #1a7f37;
+    --critical: #c62828;
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #121211;
+      --surface-1: #1a1a19;
+      --surface-2: #232321;
+      --border: #2f2f2c;
+      --text-primary: #f0efec;
+      --text-secondary: #c3c2b7;
+      --text-muted: #8f8e86;
+      --accent: #f0efec;
+      --accent-ink: #121211;
+      --track: #2a2a27;
+      --series-groq: #3987e5;
+      --series-gemini: #d95926;
+      --good: #4ac26b;
+      --critical: #ef6b6b;
+      --shadow: none;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #121211; --surface-1: #1a1a19; --surface-2: #232321; --border: #2f2f2c;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e86;
+    --accent: #f0efec; --accent-ink: #121211; --track: #2a2a27;
+    --series-groq: #3987e5; --series-gemini: #d95926;
+    --good: #4ac26b; --critical: #ef6b6b; --shadow: none;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text-primary);
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+
+  /* Header */
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .brand span { color: var(--text-muted); font-size: 14px; }
+  .status { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px;
+    background: var(--surface-1); color: var(--text-secondary); font-size: 13px;
+  }
+  a.chip { text-decoration: none; }
+  a.chip:hover { color: var(--text-primary); border-color: var(--text-secondary); }
+
+  /* Ask panel */
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+  .ask { padding: 16px; }
+  .ask form { display: flex; gap: 10px; }
+  .ask input {
+    flex: 1; min-width: 0; padding: 12px 14px; font: inherit; color: var(--text-primary);
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; outline: none;
+  }
+  .ask input:focus { border-color: var(--text-secondary); }
+  .ask button {
+    padding: 0 20px; font: inherit; font-weight: 600; color: var(--accent-ink); background: var(--accent);
+    border: 0; border-radius: 10px; cursor: pointer; white-space: nowrap;
+  }
+  .ask button:disabled { opacity: .5; cursor: progress; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .examples button {
+    font: inherit; font-size: 13px; color: var(--text-secondary); background: transparent;
+    border: 1px dashed var(--border); border-radius: 999px; padding: 4px 10px; cursor: pointer;
+  }
+  .examples button:hover { color: var(--text-primary); border-style: solid; }
+
+  /* Result */
+  .result { margin-top: 24px; }
+  .q { font-size: 18px; font-weight: 600; margin: 0 0 12px; }
+  .q small { display: block; font-size: 12px; font-weight: 400; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+
+  .verdict { padding: 16px 18px; display: grid; grid-template-columns: 1fr auto; gap: 8px 24px; align-items: center; }
+  .verdict .label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+  .verdict .winner { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .verdict p { margin: 4px 0 0; color: var(--text-secondary); }
+  .verdict .totals { display: flex; gap: 20px; text-align: right; }
+  .total .num { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .total .who { font-size: 13px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+  .sw-groq { background: var(--series-groq); }
+  .sw-gemini { background: var(--series-gemini); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .answer { display: flex; flex-direction: column; overflow: hidden; }
+  .answer .head { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .answer .head strong { font-size: 15px; }
+  .answer .head code { margin-left: auto; font-size: 12px; color: var(--text-muted); }
+  .answer .rule { height: 3px; }
+  .answer .body { padding: 14px 16px; flex: 1; }
+  .answer .body p { margin: 0 0 10px; }
+  .answer .body ul, .answer .body ol { margin: 0 0 10px; padding-left: 20px; }
+  .answer .error { color: var(--critical); }
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--border); }
+  .metric { padding: 10px 12px; border-left: 1px solid var(--border); }
+  .metric:first-child { border-left: 0; }
+  .metric .v { font-weight: 650; font-variant-numeric: tabular-nums; }
+  .metric .k { font-size: 12px; color: var(--text-muted); }
+  .badge { font-size: 11px; font-weight: 600; color: var(--good); margin-left: 4px; }
+
+  .panel { padding: 16px 18px; margin-top: 16px; }
+  .panel h3 { margin: 0 0 4px; font-size: 15px; }
+  .panel .sub { margin: 0 0 14px; font-size: 13px; color: var(--text-muted); }
+
+  /* Scorecard chart */
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--text-secondary); margin-bottom: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .crit { display: grid; grid-template-columns: 130px 1fr; gap: 12px; align-items: center; padding: 6px 0; position: relative; }
+  .crit + .crit { border-top: 1px solid var(--border); }
+  .crit .name { font-size: 14px; color: var(--text-secondary); text-transform: capitalize; }
+  .bars { display: flex; flex-direction: column; gap: 2px; }
+  .barrow { display: flex; align-items: center; gap: 8px; }
+  .track { flex: 1; height: 10px; position: relative;
+    background-image: linear-gradient(to right, var(--border) 1px, transparent 1px);
+    background-size: 20% 100%; }
+  .bar { height: 10px; border-radius: 0 4px 4px 0; }
+  .bar.groq { background: var(--series-groq); }
+  .bar.gemini { background: var(--series-gemini); }
+  .barval { width: 26px; font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; text-align: right; }
+  .axis { display: grid; grid-template-columns: 130px 1fr; gap: 12px; margin-top: 2px; }
+  .axis .ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-right: 34px; }
+  .crit:hover .name { color: var(--text-primary); }
+  .tip {
+    position: fixed; pointer-events: none; z-index: 10; min-width: 180px; max-width: 280px;
+    padding: 8px 10px; font-size: 13px; border-radius: 8px;
+    background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+    box-shadow: 0 6px 24px rgba(0,0,0,.15); display: none;
+  }
+  .tip .t { font-weight: 600; text-transform: capitalize; margin-bottom: 2px; }
+  .tip .d { color: var(--text-muted); font-size: 12px; margin-bottom: 6px; }
+  .tip .r { display: flex; align-items: center; gap: 6px; }
+  .tip .r b { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+  .analysis ul { margin: 0; padding-left: 18px; }
+  .analysis li { margin-bottom: 6px; }
+  .sw-title { display: flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 6px; }
+  .pros-cons h4 { margin: 10px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+
+  details.sources { margin-top: 16px; }
+  details.sources summary { cursor: pointer; padding: 14px 18px; font-weight: 600; list-style: none; }
+  details.sources summary::-webkit-details-marker { display: none; }
+  details.sources summary::before { content: "▸ "; color: var(--text-muted); }
+  details.sources[open] summary::before { content: "▾ "; }
+  .src { padding: 0 18px 14px; }
+  .src blockquote { margin: 0 0 10px; padding: 10px 12px; background: var(--surface-2); border-radius: 8px; font-size: 13.5px; color: var(--text-secondary); white-space: pre-wrap; }
+  .src .pg { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+
+  .loading { padding: 28px; text-align: center; color: var(--text-secondary); }
+  .spinner { width: 22px; height: 22px; border: 3px solid var(--track); border-top-color: var(--text-secondary); border-radius: 50%; margin: 0 auto 10px; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .note { color: var(--critical); padding: 12px 16px; margin-top: 16px; }
+  .divider { border: 0; border-top: 1px solid var(--border); margin: 36px 0 0; }
+
+  @media (max-width: 760px) {
+    .grid2 { grid-template-columns: 1fr; }
+    .verdict { grid-template-columns: 1fr; }
+    .verdict .totals { text-align: left; }
+    .total .who { justify-content: flex-start; }
+    .crit, .axis { grid-template-columns: 92px 1fr; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .metric:nth-child(3) { border-left: 0; }
+    .metric:nth-child(n+3) { border-top: 1px solid var(--border); }
+    .ask form { flex-direction: column; }
+    .ask button { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>MediBrain</h1><span>One question · two models · one verdict</span>
+    </div>
+    <div class="status">
+      <a class="chip link" href="/groq" title="Chat with Groq on its own"><span class="swatch sw-groq"></span>Groq chat ↗</a>
+      <a class="chip link" href="/gemini" title="Chat with Gemini on its own"><span class="swatch sw-gemini"></span>Gemini chat ↗</a>
+      <span class="chip" title="Neutral third model that scores both answers blind">Judge · {{ judge_model }}</span>
+    </div>
+  </header>
+
+  <section class="card ask">
+    <form id="ask">
+      <input id="q" name="q" placeholder="Ask a medical question, e.g. What are the symptoms of diabetes?" autocomplete="off" required>
+      <button id="go" type="submit">Compare</button>
+    </form>
+    <div class="examples" id="examples"></div>
+  </section>
+
+  <div id="results"></div>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const MODELS = {
+  groq:   { name: "Groq",   cls: "groq" },
+  gemini: { name: "Gemini", cls: "gemini" },
+};
+const EXAMPLES = [
+  "What is acne and how is it treated?",
+  "What are the early symptoms of diabetes?",
+  "How is high blood pressure managed?",
+  "What causes migraines?",
+];
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// Minimal, safe markdown: escape first, then bold/italic, lists and paragraphs.
+function md(text) {
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*])\*(?!\s)(.+?)\*/g, "$1<em>$2</em>");
+  const out = []; let list = null;
+  for (const line of String(text || "").split(/\r?\n/)) {
+    const ul = line.match(/^\s*[-*•]\s+(.*)/), ol = line.match(/^\s*\d+[.)]\s+(.*)/);
+    const kind = ul ? "ul" : ol ? "ol" : null;
+    if (kind) {
+      if (list !== kind) { if (list) out.push(`</${list}>`); out.push(`<${kind}>`); list = kind; }
+      out.push(`<li>${inline((ul || ol)[1])}</li>`);
+    } else {
+      if (list) { out.push(`</${list}>`); list = null; }
+      if (line.trim()) out.push(`<p>${inline(line)}</p>`);
+    }
+  }
+  if (list) out.push(`</${list}>`);
+  return out.join("");
+}
+
+// ---------- examples ----------
+for (const ex of EXAMPLES) {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = ex;
+  b.onclick = () => { $("#q").value = ex; $("#ask").requestSubmit(); };
+  $("#examples").appendChild(b);
+}
+
+// ---------- tooltip ----------
+const tip = $("#tip");
+function showTip(e, html) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX + pad, y = e.clientY + pad;
+  if (x + w > innerWidth - 8) x = e.clientX - w - pad;
+  if (y + h > innerHeight - 8) y = e.clientY - h - pad;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => tip.style.display = "none";
+
+// ---------- render ----------
+function answerCard(key, m, overall, fastest) {
+  const meta = MODELS[key];
+  if (m.error) {
+    return `<article class="card answer">
+      <div class="head"><span class="swatch sw-${key}"></span><strong>${meta.name}</strong></div>
+      <div class="body error">${esc(m.error)}</div></article>`;
+  }
+  const secs = (m.latency_ms / 1000).toFixed(1);
+  return `<article class="card answer">
+    <div class="head"><span class="swatch sw-${key}"></span><strong>${esc(m.model || meta.name)}</strong><code>${esc(m.model_id || "")}</code></div>
+    <div class="body">${md(m.answer)}</div>
+    <div class="metrics">
+      <div class="metric"><div class="v">${secs}s${fastest ? '<span class="badge">faster</span>' : ""}</div><div class="k">Response time</div></div>
+      <div class="metric"><div class="v">${m.word_count}</div><div class="k">Words</div></div>
+      <div class="metric" title="Share of the answer's key terms that also appear in the retrieved medical-book passages"><div class="v">${m.context_overlap_pct}%</div><div class="k">Context overlap</div></div>
+      <div class="metric"><div class="v">${overall ?? "–"}<span style="font-weight:400;color:var(--text-muted)">/10</span></div><div class="k">Judge score</div></div>
+    </div></article>`;
+}
+
+function scorecard(a) {
+  const keys = Object.keys(MODELS);
+  const rows = Object.entries(a.criteria).map(([c, desc]) => {
+    const bars = keys.map(k => {
+      const v = a.scores[k][c];
+      return `<div class="barrow"><div class="track"><div class="bar ${k}" style="width:${(v ?? 0) * 10}%"></div></div><span class="barval">${v ?? "–"}</span></div>`;
+    }).join("");
+    const tipHtml = `<div class="t">${esc(c)}</div><div class="d">${esc(desc)}</div>` +
+      keys.map(k => `<div class="r"><span class="swatch sw-${k}"></span>${MODELS[k].name}<b>${a.scores[k][c] ?? "–"}/10</b></div>`).join("");
+    return `<div class="crit" data-tip="${esc(tipHtml)}"><div class="name">${esc(c)}</div><div class="bars">${bars}</div></div>`;
+  }).join("");
+  return `<section class="card panel">
+    <h3>Scorecard</h3>
+    <p class="sub">Scored 1–10 by ${esc(a.judge_model)}, a third model that saw both answers anonymously and in random order.</p>
+    <div class="legend">${keys.map(k => `<span><span class="swatch sw-${k}"></span>${MODELS[k].name}</span>`).join("")}</div>
+    ${rows}
+    <div class="axis"><span></span><div class="ticks"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10</span></div></div>
+  </section>`;
+}
+
+function list(items) {
+  return items && items.length ? `<ul>${items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : `<p class="sub">None noted.</p>`;
+}
+
+function render(d) {
+  const keys = Object.keys(MODELS);
+  const a = d.analysis;
+  const ms = keys.map(k => d.models[k]).filter(m => m && !m.error).map(m => m.latency_ms);
+  const fastestMs = ms.length === 2 ? Math.min(...ms) : null;
+
+  let html = `<p class="q"><small>Question</small>${esc(d.question)}</p>`;
+
+  if (a) {
+    const w = a.winner;
+    const winnerHtml = w === "tie"
+      ? "It's a tie"
+      : `<span class="swatch sw-${w}"></span>${MODELS[w].name} gives the better answer`;
+    html += `<section class="card verdict">
+      <div><div class="label">Verdict</div><div class="winner">${winnerHtml}</div><p>${esc(a.verdict)}</p>
+        ${d.agreement_pct != null ? `<p class="sub" style="margin-top:6px">Answers share ${d.agreement_pct}% of their key terms.</p>` : ""}</div>
+      <div class="totals">${keys.map(k => `<div class="total"><div class="num">${a.overall[k] ?? "–"}</div><div class="who"><span class="swatch sw-${k}"></span>${MODELS[k].name}</div></div>`).join("")}</div>
+    </section>`;
+  }
+
+  html += `<div class="grid2">${keys.map(k => answerCard(k, d.models[k] || { error: "No response" }, a?.overall?.[k], fastestMs != null && d.models[k].latency_ms === fastestMs)).join("")}</div>`;
+
+  if (a) {
+    html += scorecard(a);
+    html += `<section class="card panel analysis"><h3>Key differences</h3>${list(a.differences)}</section>`;
+    html += `<div class="grid2 pros-cons">${keys.map(k => `<section class="card panel" style="margin-top:0">
+        <div class="sw-title"><span class="swatch sw-${k}"></span>${MODELS[k].name}</div>
+        <h4>Strengths</h4>${list(a.strengths[k])}<h4>Weaknesses</h4>${list(a.weaknesses[k])}</section>`).join("")}</div>`;
+  } else if (d.analysis_error) {
+    html += `<div class="card note">${esc(d.analysis_error)}</div>`;
+  }
+
+  if (d.sources && d.sources.length) {
+    html += `<details class="card sources"><summary>Retrieved from the medical book (${d.sources.length} passages)</summary><div class="src">` +
+      d.sources.map(s => `<div class="pg">${esc(s.source || "")}${s.page != null ? " · page " + (s.page + 1) : ""}</div><blockquote>${esc(s.text)}</blockquote>`).join("") +
+      `</div></details>`;
+  }
+  return html;
+}
+
+// ---------- submit ----------
+$("#ask").addEventListener("submit", async e => {
+  e.preventDefault();
+  const q = $("#q").value.trim(); if (!q) return;
+  const btn = $("#go"); btn.disabled = true;
+
+  const block = document.createElement("div");
+  block.className = "result";
+  block.innerHTML = `<p class="q"><small>Question</small>${esc(q)}</p>
+    <div class="card loading"><div class="spinner"></div>Asking Groq and Gemini, then judging their answers…</div>`;
+  const results = $("#results");
+  if (results.firstChild) results.insertBefore(document.createElement("hr"), results.firstChild).className = "divider";
+  results.insertBefore(block, results.firstChild);
+
+  try {
+    const r = await fetch("/api/compare", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ msg: q }) });
+    const d = await r.json();
+    block.innerHTML = d.error && !d.models ? `<div class="card note">${esc(d.error)}</div>` : render(d);
+    block.querySelectorAll(".crit").forEach(row => {
+      row.addEventListener("mousemove", ev => showTip(ev, row.dataset.tip));
+      row.addEventListener("mouseleave", hideTip);
+    });
+  } catch (err) {
+    block.innerHTML = `<div class="card note">Could not reach the server: ${esc(err.message)}</div>`;
+  } finally {
+    btn.disabled = false; $("#q").value = ""; $("#q").focus();
+  }
+});
+</script>
+</body>
+</html>
