@@ -9,7 +9,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from dotenv import load_dotenv
 from src.prompt import system_prompt
 from concurrent.futures import ThreadPoolExecutor
-from groq import Groq
+from groq import Groq, RateLimitError
 import os
 import time
 
@@ -87,6 +87,9 @@ for m in MODELS.values():
 # The judge is deliberately a third model family (neither GPT-OSS nor Gemini),
 # so it has no reason to prefer its own style of answer.
 JUDGE_MODEL = os.environ.get("JUDGE_MODEL", "qwen/qwen3.8-27b")
+# Used only when the main judge is rate-limited (Groq free tier allows ~1000 output
+# tokens/min for the main judge). Same family as the Groq contestant, so it is labelled.
+JUDGE_FALLBACK_MODEL = os.environ.get("JUDGE_FALLBACK_MODEL", "openai/gpt-oss-120b")
 judge_client = Groq(api_key=GROQ_API_KEY)
 
 
@@ -156,12 +159,20 @@ def api_compare():
     ok = {k: r for k, r in results.items() if "answer" in r}
     if len(ok) == 2:
         payload["agreement_pct"] = agreement_pct(ok["groq"]["answer"], ok["gemini"]["answer"])
+        judge_args = (msg, sources, {k: r["answer"] for k, r in ok.items()},
+                      {k: m["short"] for k, m in MODELS.items()})
         try:
-            payload["analysis"] = judge(
-                judge_client, JUDGE_MODEL, msg, sources,
-                {k: r["answer"] for k, r in ok.items()},
-                {k: m["short"] for k, m in MODELS.items()},
-            )
+            payload["analysis"] = judge(judge_client, JUDGE_MODEL, *judge_args)
+        except RateLimitError:
+            try:
+                analysis = judge(judge_client, JUDGE_FALLBACK_MODEL, *judge_args)
+                analysis["judge_note"] = (
+                    f"The main judge ({JUDGE_MODEL}) was busy, so this was scored by the "
+                    f"fallback judge, which is from the same model family as the Groq answer."
+                )
+                payload["analysis"] = analysis
+            except Exception as e:  # noqa: BLE001
+                payload["analysis_error"] = f"Judge failed - {type(e).__name__}: {e}"
         except Exception as e:  # noqa: BLE001
             payload["analysis_error"] = f"Judge failed - {type(e).__name__}: {e}"
     else:

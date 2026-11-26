@@ -97,7 +97,7 @@ For every question on the compare page:
 | **Agreement** | % of key terms the two answers share |
 | **Judge scorecard** | A third model (`qwen/qwen3.8-27b` on Groq) scores both answers 1–10 on accuracy, grounding, completeness, clarity and safety, and picks a winner with a one-line verdict, key differences, strengths and weaknesses |
 
-The judge is from a different model family than both contestants and sees the answers **anonymously, in random order**, to avoid self-preference and position bias. It can be changed with the `JUDGE_MODEL` environment variable.
+The judge is from a different model family than both contestants and sees the answers **anonymously, in random order**, to avoid self-preference and position bias. It can be changed with the `JUDGE_MODEL` environment variable. If the judge is rate-limited (Groq's free tier caps its output tokens per minute), MediBrain falls back to `openai/gpt-oss-120b` (`JUDGE_FALLBACK_MODEL`) and labels the result, since that model shares a family with the Groq contestant.
 
 ## Tech Stack
 

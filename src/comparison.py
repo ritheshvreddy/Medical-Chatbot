@@ -96,11 +96,19 @@ Return exactly this JSON shape:
   "weaknesses": {{"A": ["..."], "B": ["..."]}}
 }}"""
 
+    # Cap output: a judgement uses ~300-450 tokens. Without a cap Groq reserves the
+    # model's default (2048), which exceeds free-tier per-minute output limits.
+    extra = {"max_tokens": 700}
+    if model.startswith("openai/gpt-oss"):
+        # Reasoning models spend output tokens on thinking; keep it short.
+        extra = {"max_tokens": 1500, "reasoning_effort": "low"}
+
     resp = client.chat.completions.create(
         model=model,
         messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
         response_format={"type": "json_object"},
         temperature=0,
+        **extra,
     )
     raw = resp.choices[0].message.content or ""
     raw = re.sub(r"<think>.*?</think>", "", raw, flags=re.S).strip()

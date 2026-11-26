@@ -336,7 +336,8 @@ function scorecard(a) {
   }).join("");
   return `<section class="card panel">
     <h3>Scorecard</h3>
-    <p class="sub">Scored 1–10 by ${esc(a.judge_model)}, a third model that saw both answers anonymously and in random order.</p>
+    <p class="sub">Scored 1–10 by ${esc(a.judge_model)}, ${a.judge_note ? "which" : "a third model that"} saw both answers anonymously and in random order.</p>
+    ${a.judge_note ? `<p class="sub" style="margin-top:-8px">⚠ ${esc(a.judge_note)}</p>` : ""}
     <div class="legend">${keys.map(k => `<span><span class="swatch sw-${k}"></span>${MODELS[k].name}</span>`).join("")}</div>
     ${rows}
     <div class="axis"><span></span><div class="ticks"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10</span></div></div>
